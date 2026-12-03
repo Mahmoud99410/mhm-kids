@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>حروفي وأرقامي</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<header id="top">
+  <button id="backBtn" class="round" aria-label="رجوع">➜</button>
+  <div id="kid"><img id="kidAv" alt=""><div><b id="kidName"></b><small id="kidStars"></small></div></div>
+  <h1 id="title"></h1>
+  <button id="parentBtn" class="round" aria-label="للأهل"><img src="img/locked.webp" alt=""></button>
+</header>
+<main id="view"></main>
+<div id="overlay"></div>
+<canvas id="fx"></canvas>
+<div id="toast"></div>
+<script src="data.js"></script>
+<script src="glyphs.js"></script>
+<script src="app.js"></script>
+<script src="trace.js"></script>
+<script src="games.js"></script>
+<script src="songs.js"></script>
+<script src="parent.js"></script>
+<script>App.start();</script>
+</body>
+</html>

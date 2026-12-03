@@ -1,0 +1,28 @@
+name: Build MHM Kids APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build
+        run: |
+          chmod +x build.sh tools/aapt2
+          ./build.sh
+          cp build/MHM-Kids.apk MHM-Kids.apk
+      - name: Publish "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -o 'versionName="[^"]*"' AndroidManifest.xml | cut -d'"' -f2)
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest MHM-Kids.apk --title "حروفي وأرقامي $VER" --notes "حروفي وأرقامي (MHM Kids) — الإصدار $VER. يُثبَّت فوق النسخة السابقة."
