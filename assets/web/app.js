@@ -10,6 +10,9 @@ function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { va
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function plain(s) { return String(s).replace(/[ً-ْٰ]/g, ''); }
 function img(k) { return 'img/' + k + '.webp'; }
+/* pictures of things: a real photo when there is one (parent can switch to drawings) */
+var PHSET = {}; (window.PHOTOS || []).forEach(function (p) { PHSET[p.k] = p; });
+function pic(k) { return (S.set.photos !== false && PHSET[k]) ? 'photo/' + k + '.webp' : img(k); }
 function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 
 /* section colours: main, light, shadow */
@@ -322,8 +325,8 @@ function Home(el) {
   var k = kid();
   var hi = k ? (isGirl() ? 'أهلاً يا حلوة ' : 'أهلاً يا بطل ') + '<span>' + esc(k.name) + '</span> 👋' : 'أهلاً بك 👋';
   el.innerHTML = '<div class="hello">' + hi + '</div><div class="tiles">' + TILES.map(function (t, i) {
-    var pic = t[2].charAt(0) === '<' ? t[2] : '<img src="' + img(t[2]) + '" alt="">';
-    return '<button class="tile" data-k="' + t[0] + '" style="' + cvars(t[0]) + ';animation-delay:' + (i * 35) + 'ms">' + pic + '<b>' + t[1] + '</b>' + (t[3] ? '<small>' + t[3] + '</small>' : '') + '</button>';
+    var tp = t[2].charAt(0) === '<' ? t[2] : '<img src="' + img(t[2]) + '" alt="">';
+    return '<button class="tile" data-k="' + t[0] + '" style="' + cvars(t[0]) + ';animation-delay:' + (i * 35) + 'ms">' + tp + '<b>' + t[1] + '</b>' + (t[3] ? '<small>' + t[3] + '</small>' : '') + '</button>';
   }).join('') + '</div>';
   $$('.tile', el).forEach(function (b) {
     b.onclick = function () { Sfx.tap(); Sections[b.dataset.k](); };
@@ -359,18 +362,18 @@ function LetterCard(kind, i, replace) {
   App.open({ title: kind === 'ar' ? 'حرف ' + plain(l.name) : 'Letter ' + l.ch, key: kind, render: function (el) {
     var en = kind === 'en';
     el.innerHTML = '<div class="learn"><div class="stage"' + (en ? ' dir="ltr"' : '') + '><div class="bigch">' + l.ch + (en ? '<span style="font-size:.6em">' + l.ch.toLowerCase() + '</span>' : '') + '</div>' +
-      '<div class="pic"><img src="' + img(l.img) + '"></div></div>' +
+      '<div class="pic"><img src="' + pic(l.img) + '"></div></div>' +
       '<div class="word' + (en ? ' en' : '') + '">' + highlightFirst(l.w, l.ch) + '</div>' +
       '<div class="btns"><button class="btn ghost" id="prev">' + (en ? '◀' : '▶') + '</button>' +
       '<button class="btn big" id="say">🔊</button><button class="btn big" id="write">✍️ ' + (en ? 'اكتب' : 'اكتب') + '</button>' +
       '<button class="btn ghost" id="next">' + (en ? '▶' : '◀') + '</button></div></div>';
-    var pic = $('.pic', el);
+    var picEl = $('.pic', el);
     var speak = function () {
-      if (en) talk([[l.ch, 'en'], 250, [l.ch + ' is for ' + l.w, 'en'], 300, [l.w, 'en']], pic);
-      else talk([[l.name], 250, [l.snd + '، ' + l.w], 300, [l.w]], pic);
+      if (en) talk([[l.ch, 'en'], 250, [l.ch + ' is for ' + l.w, 'en'], 300, [l.w, 'en']], picEl);
+      else talk([[l.name], 250, [l.snd + '، ' + l.w], 300, [l.w]], picEl);
     };
     $('#say').onclick = function () { Sfx.tap(); speak(); };
-    $('.bigch', el).onclick = speak; pic.onclick = speak;
+    $('.bigch', el).onclick = speak; picEl.onclick = speak;
     $('#write').onclick = function () { Sfx.tap(); Trace.open(kind, l.ch, { pic: l.img, say: en ? [l.ch, 'en'] : [l.name, 'ar'], name: en ? l.ch : plain(l.name) }); };
     $('#prev').onclick = function () { Sfx.tap(); LetterCard(kind, (i - 1 + list.length) % list.length, true); };
     $('#next').onclick = function () { Sfx.tap(); LetterCard(kind, (i + 1) % list.length, true); };
@@ -395,10 +398,10 @@ function NumCard(kind, i, replace) {
   var ar = kind === 'nar', n = DATA.num[i], g = ar ? east(n.n) : String(n.n);
   App.open({ title: ar ? 'الرقم ' + plain(n.ar) : 'Number ' + n.en, key: kind, render: function (el) {
     var items = '';
-    for (var k = 0; k < n.n; k++) items += '<button class="it" data-k="' + (k + 1) + '"><img src="' + img(n.img) + '"></button>';
+    for (var k = 0; k < n.n; k++) items += '<button class="it" data-k="' + (k + 1) + '"><img src="' + pic(n.img) + '"></button>';
     el.innerHTML = '<div class="learn"><div class="stage"><div class="bigch">' + g + '</div>' +
       '<div><div class="word' + (ar ? '' : ' en') + '">' + (ar ? n.ar : n.en) + '</div><div class="sub2" style="text-align:center;margin-top:8px">' + (ar ? n.n : east(n.n)) + '</div></div></div>' +
-      '<div class="count"' + (ar ? '' : ' dir="ltr"') + '>' + (items || '<div class="empty"><img src="' + img(n.img) + '" style="opacity:.35">' + (ar ? 'السلة فارغة!' : 'Empty!') + '</div>') + '</div>' +
+      '<div class="count"' + (ar ? '' : ' dir="ltr"') + '>' + (items || '<div class="empty"><img src="' + pic(n.img) + '" style="opacity:.35">' + (ar ? 'السلة فارغة!' : 'Empty!') + '</div>') + '</div>' +
       '<div class="btns"><button class="btn ghost" id="prev">' + (ar ? '▶' : '◀') + '</button><button class="btn big" id="say">🔊</button>' +
       '<button class="btn big" id="cnt">👆 ' + (ar ? 'عُدّ' : 'Count') + '</button><button class="btn big" id="write">✍️ اكتب</button>' +
       '<button class="btn ghost" id="next">' + (ar ? '◀' : '▶') + '</button></div></div>';
@@ -456,7 +459,7 @@ function ColorCard(i, replace) {
   App.open({ title: plain(c.ar) + ' • ' + c.en, key: 'colors', render: function (el) {
     el.innerHTML = '<div class="ccard"><div class="swatch">' + balloonSvg(c.hex) + '</div>' +
       '<div class="word">' + c.ar + '</div><div class="sub2">' + c.en + '</div>' +
-      '<div class="row">' + c.imgs.map(function (k) { return '<button class="pic"><img src="' + img(k) + '"></button>'; }).join('') + '</div>' +
+      '<div class="row">' + c.imgs.map(function (k) { return '<button class="pic"><img src="' + pic(k) + '"></button>'; }).join('') + '</div>' +
       '<div class="btns"><button class="btn ghost" id="prev">▶</button><button class="btn big" id="say">🔊</button><button class="btn ghost" id="next">◀</button></div></div>';
     var sw = $('.swatch', el);
     var speak = function () { talk(bi(c.ar, c.en), sw); };
@@ -475,7 +478,7 @@ function Words(key) {
   App.open({ title: sec.ar + ' • ' + sec.en, key: key, render: function (el) {
     el.innerHTML = '<div class="btns" style="margin-bottom:14px"><button class="btn" id="quiz">🎯 أين …؟</button><button class="btn white" id="all">🔊 اسمع الكل</button></div>' +
       '<div class="wgrid">' + sec.items.map(function (w, i) {
-        return '<button class="wcard" data-i="' + i + '" style="animation-delay:' + (i * 20) + 'ms"><img src="' + img(w.img) + '" alt=""><b>' + w.ar + '</b><small>' + w.en + '</small></button>';
+        return '<button class="wcard" data-i="' + i + '" style="animation-delay:' + (i * 20) + 'ms"><img src="' + pic(w.img) + '" alt=""><b>' + w.ar + '</b><small>' + w.en + '</small></button>';
       }).join('') + '</div>';
     var cards = $$('.wcard', el);
     cards.forEach(function (b) {

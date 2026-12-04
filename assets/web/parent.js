@@ -63,6 +63,7 @@ var Parent = (function () {
     ['kids', 'boy', 'الأطفال', 'الاسم، ولد أو بنت، إضافة طفل'],
     ['voice', 'musical_notes', 'الصوت', 'الصوت الطبيعي، السرعة والنعومة'],
     ['lang', 'books', 'لغة نطق الكلمات', 'عربي، إنجليزي، أو الاثنين'],
+    ['pics', 'artist_palette', 'شكل الصور', 'صور حقيقية أو رسوم ملوّنة'],
     ['time', 'hourglass_done', 'الوقت والاستراحة', 'مدة اللعب ومدة الراحة'],
     ['lock', 'locked', 'القفل', 'منع الطفل من الخروج'],
     ['videos', 'television', 'الفيديوهات', 'روابط يوتيوب وفيديوهات الهاتف'],
@@ -200,6 +201,16 @@ var Parent = (function () {
       $$('.prow', el).forEach(function (b) {
         b.onclick = function () { S.set.wl = b.dataset.v; save(); App.show(); var w = DATA.sections.animals.items[0]; talk(bi(w.ar, w.en)); };
       });
+    },
+    pics: function (el) {
+      var real = S.set.photos !== false;
+      el.innerHTML = '<div class="panel"><h3>صور الحيوانات والفواكه والخضروات</h3><div class="pmenu">' +
+        '<button class="prow' + (real ? ' on' : '') + '" data-v="1"><img src="photo/lion.webp" style="border-radius:14px"><span><b>صور حقيقية</b><small>مثل الواقع تماماً</small></span><i>' + (real ? '✅' : '') + '</i></button>' +
+        '<button class="prow' + (!real ? ' on' : '') + '" data-v="0"><img src="' + img('lion') + '"><span><b>رسوم ملوّنة</b><small>رسوم ثلاثية الأبعاد لطيفة</small></span><i>' + (!real ? '✅' : '') + '</i></button></div>' +
+        '<p>الصور الحقيقية لـ ' + east(PHOTOS.length) + ' حيواناً وفاكهة وخضاراً. باقي الأشياء (الطعام، المركبات…) تبقى رسوماً.</p></div>' +
+        '<div class="panel credits"><h3>حقوق الصور الحقيقية</h3><p>Photos: Wikimedia Commons, free licences.</p>' +
+        PHOTOS.map(function (x) { return '<p>' + esc(x.k) + ' — ' + esc(x.a || 'unknown') + ' — ' + esc(x.l) + '</p>'; }).join('') + '</div>';
+      $$('.prow', el).forEach(function (b) { b.onclick = function () { S.set.photos = b.dataset.v === '1'; save(); App.show(); }; });
     },
     time: function (el) {
       var a = seg([0, 10, 15, 20, 30], S.set.session, function (v) { return v ? east(v) + ' دقيقة' : 'بدون'; }, function (v) { S.set.session = v; S.play = 0; save(); });

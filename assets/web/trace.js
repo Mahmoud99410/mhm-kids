@@ -27,7 +27,7 @@ var Trace = (function () {
   function build(el, kind, ch, info, g) {
     el.classList.add('noscroll');
     var girl = isGirl();
-    el.innerHTML = '<div class="trace"><div class="bar"><img src="' + img(info.pic) + '"><div class="reps" id="reps"><span class="off">⭐</span><span class="off">⭐</span><span class="off">⭐</span></div></div>' +
+    el.innerHTML = '<div class="trace"><div class="bar"><img src="' + pic(info.pic) + '"><div class="reps" id="reps"><span class="off">⭐</span><span class="off">⭐</span><span class="off">⭐</span></div></div>' +
       '<div id="tbox" style="position:relative"><canvas id="tc"></canvas><img id="hand" src="' + img('backhand_index_pointing_up') + '" style="position:absolute;width:78px;display:none;z-index:3;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))"></div>' +
       '<div class="hint" id="hint"></div>' +
       '<div class="btns"><button class="btn white" id="watch">👀 ' + (girl ? 'شاهدي' : 'شاهد') + '</button><button class="btn white" id="again">🔄</button><button class="btn white" id="snd">🔊</button></div></div>';

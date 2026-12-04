@@ -13,8 +13,8 @@ var Games = (function () {
     ];
     App.open({ title: 'ألعاب', key: 'games', render: function (el) {
       el.innerHTML = '<div class="tiles gpick">' + T.map(function (t, i) {
-        var pic = t[2].charAt(0) === '<' ? t[2] : '<img src="' + img(t[2]) + '">';
-        return '<button class="tile" data-g="' + t[0] + '" style="' + cvars(t[3]) + ';animation-delay:' + (i * 30) + 'ms">' + pic + '<b>' + t[1] + '</b></button>';
+        var tp = t[2].charAt(0) === '<' ? t[2] : '<img src="' + img(t[2]) + '">';
+        return '<button class="tile" data-g="' + t[0] + '" style="' + cvars(t[3]) + ';animation-delay:' + (i * 30) + 'ms">' + tp + '<b>' + t[1] + '</b></button>';
       }).join('') + '</div>';
       $$('.tile', el).forEach(function (b) {
         b.onclick = function () {
@@ -47,7 +47,7 @@ var Games = (function () {
         var head = key === 'ar' || key === 'en' ? '<div class="bigch" style="font-size:90px;text-align:center">' + target.ch + '</div>' : '';
         el.innerHTML = '<div class="score">' + '⭐'.repeat(right) + '<span style="opacity:.25">' + '⭐'.repeat(ROUND - n) + '</span></div>' + head +
           '<div class="gq"><button class="btn white" id="rep">🔊 ' + (key === 'ar' || key === 'en' ? '' : esc(plain(target.ar)) + ' <small style="color:var(--soft)">' + esc(target.en) + '</small>') + '</button></div><div class="choices" style="grid-template-columns:repeat(3,1fr)">' +
-          opts.map(function (o, i) { return '<button class="choice" data-i="' + i + '"><img src="' + img(o.img) + '"></button>'; }).join('') + '</div>';
+          opts.map(function (o, i) { return '<button class="choice" data-i="' + i + '"><img src="' + pic(o.img) + '"></button>'; }).join('') + '</div>';
         var q = question();
         $('#rep').onclick = function () { Sfx.tap(); talk(q); };
         talk(q);
@@ -151,10 +151,10 @@ var Games = (function () {
     App.open({ title: ar ? '🔢 عُدّ واختر' : '🔢 Count & choose', key: ar ? 'nar' : 'nen', render: function (el) {
       function ask() {
         if (n >= ROUND) { el.innerHTML = '<div class="empty"><img src="' + img('trophy') + '">' + east(right) + ' / ' + east(ROUND) + '</div><div class="btns"><button class="btn big again">🔄</button></div>'; roundDone(el, function () { Sfx.tap(); count(lang); }); return; }
-        var k = 1 + Math.floor(Math.random() * 10), pic = rnd(DATA.num.slice(1)).img;
+        var k = 1 + Math.floor(Math.random() * 10), pk = rnd(DATA.num.slice(1)).img;
         var opts = [k]; while (opts.length < 3) { var c = 1 + Math.floor(Math.random() * 10); if (opts.indexOf(c) < 0) opts.push(c); }
         opts = shuffle(opts);
-        var its = ''; for (var i = 0; i < k; i++) its += '<button class="it"><img src="' + img(pic) + '"></button>';
+        var its = ''; for (var i = 0; i < k; i++) its += '<button class="it"><img src="' + pic(pk) + '"></button>';
         el.innerHTML = '<div class="score">' + '⭐'.repeat(right) + '</div><div class="gq">' + (ar ? 'كم عددها؟' : 'How many?') + ' <button class="btn white" id="rep">🔊</button></div>' +
           '<div class="count" style="margin:0 auto 14px"' + (ar ? '' : ' dir="ltr"') + '>' + its + '</div><div class="choices" style="grid-template-columns:repeat(3,1fr)"' + (ar ? '' : ' dir="ltr"') + '>' +
           opts.map(function (o) { return '<button class="choice" data-n="' + o + '" style="aspect-ratio:auto;height:110px">' + (ar ? east(o) : o) + '</button>'; }).join('') + '</div>';

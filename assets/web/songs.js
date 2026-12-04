@@ -60,8 +60,8 @@ var Songs = (function () {
       ['colors', 'أنشودة الألوان', 'rainbow', 'colors'], ['animals', 'أنشودة الحيوانات', 'monkey', 'animals']];
     App.open({ title: 'أناشيد • غنِّ معي', key: 'songs', render: function (el) {
       el.innerHTML = '<div class="tiles">' + T.map(function (t, i) {
-        var pic = t[2].charAt(0) === '<' ? t[2] : '<img src="' + img(t[2]) + '">';
-        return '<button class="tile" data-s="' + t[0] + '" style="' + cvars(t[3]) + ';animation-delay:' + (i * 30) + 'ms">' + pic + '<b>' + t[1] + '</b></button>';
+        var tp = t[2].charAt(0) === '<' ? t[2] : '<img src="' + img(t[2]) + '">';
+        return '<button class="tile" data-s="' + t[0] + '" style="' + cvars(t[3]) + ';animation-delay:' + (i * 30) + 'ms">' + tp + '<b>' + t[1] + '</b></button>';
       }).join('') + '</div><p style="text-align:center;color:var(--soft);font-size:18px;margin-top:18px">🎬 الأغاني المصوّرة يضيفها الأهل في قسم «فيديوهاتي»</p>';
       $$('.tile', el).forEach(function (b) { b.onclick = function () { Sfx.tap(); b.dataset.s === 'abc' ? abc() : chant(b.dataset.s); }; });
     } });
@@ -121,15 +121,15 @@ var Songs = (function () {
       var ltr = kind === 'nen';
       el.innerHTML = '<div class="song"><div class="stage" style="display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:44vh" id="st"></div>' +
         '<div class="lyrics' + (ltr ? '' : ' rtl') + '" id="ly">' + L.map(function (l, i) {
-          return '<span data-i="' + i + '" style="' + (l.color ? 'background:' + l.color + ';min-width:44px' : '') + '">' + (l.big || (l.color ? '' : '<img src="' + img(l.pic) + '" style="width:40px">')) + '</span>';
+          return '<span data-i="' + i + '" style="' + (l.color ? 'background:' + l.color + ';min-width:44px' : '') + '">' + (l.big || (l.color ? '' : '<img src="' + pic(l.pic) + '" style="width:40px">')) + '</span>';
         }).join('') + '</div><div class="btns"><button class="btn big" id="play">▶️</button></div></div>';
       var playing = false, stopG = null, my = 0;
       function stop() { playing = false; token++; Voice.stop(); stopG && stopG(); stopG = null; stopAll(); var b = $('#play'); if (b) b.textContent = '▶️'; }
       function show(l) {
         var st = $('#st');
         var pics = '';
-        if (l.n) { for (var k = 0; k < l.n; k++) pics += '<img src="' + img(l.pic) + '" style="width:' + (l.n > 6 ? 52 : 74) + 'px;animation:bounceIn .4s ' + (k * 0.08) + 's backwards">'; pics = '<div style="display:flex;flex-wrap:wrap;gap:6px;max-width:380px;justify-content:center">' + pics + '</div>'; }
-        else pics = l.color ? '<div class="swatch" style="width:170px">' + balloonSvg(l.color) + '</div><div class="pic"><img src="' + img(l.pic) + '"></div>' : '<div class="pic"><img src="' + img(l.pic) + '"></div>';
+        if (l.n) { for (var k = 0; k < l.n; k++) pics += '<img src="' + pic(l.pic) + '" style="width:' + (l.n > 6 ? 52 : 74) + 'px;animation:bounceIn .4s ' + (k * 0.08) + 's backwards">'; pics = '<div style="display:flex;flex-wrap:wrap;gap:6px;max-width:380px;justify-content:center">' + pics + '</div>'; }
+        else pics = l.color ? '<div class="swatch" style="width:170px">' + balloonSvg(l.color) + '</div><div class="pic"><img src="' + pic(l.pic) + '"></div>' : '<div class="pic"><img src="' + pic(l.pic) + '"></div>';
         st.innerHTML = (l.big ? '<div class="bigch" style="font-size:clamp(110px,30vw,200px)">' + l.big + '</div>' : '') + pics;
       }
       function play() {

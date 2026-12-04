@@ -246,3 +246,11 @@ body.par #parentBtn { visibility: hidden; }
 .bigch { background: linear-gradient(180deg, var(--c2), var(--c)); -webkit-background-clip: text; background-clip: text; color: transparent !important;
   text-shadow: none; filter: drop-shadow(0 7px 0 var(--c3)) drop-shadow(0 14px 14px rgba(0,0,0,.12)); padding: 0 10px; line-height: 1.15; }
 .bigch span { background: inherit; -webkit-background-clip: text; background-clip: text; }
+/* real photos */
+img[src^="photo/"] { border-radius: 22%; object-fit: cover; aspect-ratio: 1; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+.pic img[src^="photo/"] { width: 88%; animation: none; }
+.wcard img[src^="photo/"] { width: 78%; margin-bottom: 6px; }
+.choice img[src^="photo/"] { width: 84%; }
+.count .it img[src^="photo/"] { width: 86%; border-radius: 18px; }
+.trace .bar img[src^="photo/"] { border-radius: 16px; }
+.credits p { font-size: 14px !important; line-height: 1.5 !important; direction: ltr; text-align: left; margin: 4px 0; }
