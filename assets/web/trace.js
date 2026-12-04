@@ -119,7 +119,7 @@ var Trace = (function () {
       mode = 'demo'; cur = 0; prog = 0; draw();
       var mine = ++token; my = mine;
       hint.textContent = girl ? 'شاهدي الإصبع كيف يكتب 👀' : 'شاهد الإصبع كيف يكتب 👀';
-      var p = Voice.say((girl ? 'شاهِدي' : 'شاهِدْ') + ' كَيْفَ نَكْتُب', 'ar').then(function () { return mine === token && Voice.say(info.say[0], info.say[1]); });
+      var p = Voice.say(SAY.watch(girl), 'ar').then(function () { return mine === token && Voice.say(info.say[0], info.say[1]); });
       var seq = p.then(function () { return wait(150); });
       items.forEach(function (it, i) {
         seq = seq.then(function () {
@@ -138,7 +138,7 @@ var Trace = (function () {
     function start() {
       mode = 'child'; cur = 0; prog = 0; lastMove = Date.now(); hand.style.display = 'none'; draw();
       hint.textContent = girl ? 'دورك الآن! ابدئي من النقطة الخضراء 🟢' : 'دورك الآن! ابدأ من النقطة الخضراء 🟢';
-      talk([[girl ? 'الآنَ دَوْرُكِ! اِبْدَئي مِنَ النُّقْطَةِ الخَضْراء' : 'الآنَ دَوْرُكَ! اِبْدَأْ مِنَ النُّقْطَةِ الخَضْراء']]);
+      talk([[SAY.turn(girl)]]);
     }
     function idleHint() {
       if (!alive || mode !== 'child' || touching) return;
@@ -178,10 +178,10 @@ var Trace = (function () {
         if (!alive) return;
         if (reps < 3) {
           hint.textContent = 'مرة أخرى 💪';
-          talk([[praiseText()], 150, [girl ? 'هَيّا مَرَّةً أُخْرى' : 'هَيّا مَرَّةً أُخْرى']]).then(function (ok) { if (ok && alive) start(); });
+          talk([[praiseText()], 150, [SAY.again()]]).then(function (ok) { if (ok && alive) start(); });
         } else {
           hint.textContent = '🏆';
-          talk([[praiseText()], 100, [(girl ? 'كَتَبْتِ ' : 'كَتَبْتَ ') + info.say[0] + ' ثَلاثَ مَرّات']]);
+          talk([[praiseText()], 100, [SAY.wrote(girl)]]);
           celebrate(girl ? 'رائعة! 🎉' : 'رائع! 🎉', (girl ? 'كتبتِ ' : 'كتبتَ ') + (info.name || ch) + ' ٣ مرات', 'trophy', function () { if (sticker) stickerWin(sticker); });
           sticker = null;
         }

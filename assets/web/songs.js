@@ -3,30 +3,40 @@
 'use strict';
 var Songs = (function () {
   var NOTE = { C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, G4: 392, A4: 440, B4: 493.9, C5: 523.3 };
-  var noiseBuf;
+  var noiseBuf, bus = null;
+  /* every song sound goes through one gain node, so leaving the screen silences notes already scheduled */
+  function out() {
+    var c = Sfx.ac(); if (!c) return null;
+    if (!bus) { bus = c.createGain(); bus.gain.value = 1; bus.connect(c.destination); }
+    return bus;
+  }
+  function stopAll() {
+    var c = Sfx.ac();
+    if (bus) { try { bus.gain.setValueAtTime(0, c.currentTime); bus.disconnect(); } catch (e) { } bus = null; }
+  }
   function beat(t, kind) {
-    var c = Sfx.ac(); if (!c) return;
+    var c = Sfx.ac(); if (!c || !out()) return;
     if (kind === 'kick') {
       var o = c.createOscillator(), g = c.createGain();
       o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
       g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.22);
+      o.connect(g); g.connect(out()); o.start(t); o.stop(t + 0.22);
     } else {
       if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 0.2, c.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
       var s = c.createBufferSource(), f = c.createBiquadFilter(), g2 = c.createGain();
       s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = 1800;
       g2.gain.setValueAtTime(0.25, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-      s.connect(f); f.connect(g2); g2.connect(c.destination); s.start(t); s.stop(t + 0.15);
+      s.connect(f); f.connect(g2); g2.connect(out()); s.start(t); s.stop(t + 0.15);
     }
   }
   function note(f, t, dur, vol) {
-    var c = Sfx.ac(); if (!c) return;
+    var c = Sfx.ac(); if (!c || !out()) return;
     [1, 2].forEach(function (h, i) {
       var o = c.createOscillator(), g = c.createGain();
       o.type = i ? 'sine' : 'triangle'; o.frequency.value = f * h;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((vol || 0.2) / (i ? 4 : 1), t + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+      o.connect(g); g.connect(out()); o.start(t); o.stop(t + dur + 0.05);
     });
   }
   /* a soft loop of kick/clap/bass that runs under the chants */
@@ -41,7 +51,7 @@ var Songs = (function () {
         next += spb; step++;
       }
     }, 60);
-    return function () { on = false; clearInterval(iv); };
+    return function () { on = false; clearInterval(iv); stopAll(); };
   }
 
   function menu() {
@@ -70,7 +80,7 @@ var Songs = (function () {
         '<div class="btns"><button class="btn big" id="play">▶️</button><button class="btn white" id="voice">🗣️ صوت: نعم</button></div>' +
         '<div class="lyrics small" id="ly">' + ABC.map(function (n, i) { return n[0] ? '<span data-i="' + i + '">' + n[0] + '</span>' : ''; }).join('') + '</div></div>';
       var playing = false, stopG = null, timers = [], withVoice = true, singer = $('.singer', el);
-      function stop() { playing = false; timers.forEach(clearTimeout); timers = []; stopG && stopG(); $('#play').textContent = '▶️'; singer.classList.remove('speaking'); }
+      function stop() { playing = false; timers.forEach(clearTimeout); timers = []; stopG && stopG(); stopAll(); token++; Voice.stop(); var b = $('#play'); if (b) b.textContent = '▶️'; singer.classList.remove('speaking'); }
       function play() {
         var c = Sfx.ac(); if (!c) return;
         playing = true; $('#play').textContent = '⏹️'; singer.classList.add('speaking');
@@ -93,7 +103,7 @@ var Songs = (function () {
       }
       $('#play').onclick = function () { Sfx.tap(); playing ? stop() : play(); };
       $('#voice').onclick = function () { withVoice = !withVoice; this.textContent = '🗣️ صوت: ' + (withVoice ? 'نعم' : 'لا'); };
-      App.cleanup = stop;
+      App.cleanup = stop; App.pauseHook = stop;
     } });
   }
 
@@ -102,8 +112,8 @@ var Songs = (function () {
     if (kind === 'ar') return DATA.ar.map(function (l) { return { big: l.ch, pic: l.img, parts: [[l.name], [l.snd + '، ' + l.w]] }; });
     if (kind === 'nar') return DATA.num.slice(1).map(function (n) { return { big: east(n.n), pic: n.img, n: n.n, parts: [[n.ar], [n.arp]] }; });
     if (kind === 'nen') return DATA.num.slice(1).map(function (n) { return { big: String(n.n), pic: n.img, n: n.n, parts: [[n.en, 'en'], [n.enp, 'en']] }; });
-    if (kind === 'colors') return DATA.colors.map(function (c) { return { color: c.hex, pic: c.imgs[0], big: '', parts: [[c.ar], [c.en, 'en']] }; });
-    return DATA.sections.animals.items.slice(0, 16).map(function (a) { return { pic: a.img, big: '', parts: [[a.ar], [a.en, 'en']] }; });
+    if (kind === 'colors') return DATA.colors.map(function (c) { return { color: c.hex, pic: c.imgs[0], big: '', parts: bi(c.ar, c.en).filter(function (x) { return typeof x !== 'number'; }) }; });
+    return DATA.sections.animals.items.slice(0, 16).map(function (a) { return { pic: a.img, big: '', parts: bi(a.ar, a.en).filter(function (x) { return typeof x !== 'number'; }) }; });
   }
   function chant(kind) {
     var L = lines(kind), titles = { ar: 'أنشودة الحروف', nar: 'أنشودة الأرقام', nen: 'Counting song', colors: 'أنشودة الألوان', animals: 'أنشودة الحيوانات' };
@@ -114,7 +124,7 @@ var Songs = (function () {
           return '<span data-i="' + i + '" style="' + (l.color ? 'background:' + l.color + ';min-width:44px' : '') + '">' + (l.big || (l.color ? '' : '<img src="' + img(l.pic) + '" style="width:40px">')) + '</span>';
         }).join('') + '</div><div class="btns"><button class="btn big" id="play">▶️</button></div></div>';
       var playing = false, stopG = null, my = 0;
-      function stop() { playing = false; token++; Voice.stop(); stopG && stopG(); $('#play').textContent = '▶️'; }
+      function stop() { playing = false; token++; Voice.stop(); stopG && stopG(); stopG = null; stopAll(); var b = $('#play'); if (b) b.textContent = '▶️'; }
       function show(l) {
         var st = $('#st');
         var pics = '';
@@ -138,11 +148,11 @@ var Songs = (function () {
         })();
       }
       $('#play').onclick = function () { Sfx.tap(); playing ? stop() : play(); };
-      App.cleanup = stop;
+      App.cleanup = stop; App.pauseHook = stop;
       show(L[0]);
     } });
   }
-  return { menu: menu };
+  return { menu: menu, stopAll: stopAll };
 })();
 
 /* ---------------- videos the parent adds (YouTube links or files from the phone) ---------------- */

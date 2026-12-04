@@ -62,15 +62,17 @@ var Games = (function () {
               $$('.choice', el).forEach(function (c) { c.onclick = null; });
             } else {
               tries++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); Sfx.wrong();
-              talk(lang === 'en' ? [[o.en, 'en'], 200, [tryText()]] : [[o.ar || o.en], 200, [tryText()]]);
+              talk(lang === 'en' || (S.set.wl === 'en' && o.en) ? [[o.en, 'en'], 200, [tryText()]] : [[o.ar || o.en], 200, [tryText()]]);
             }
           };
         });
       }
       function question() {
-        if (key === 'ar') return [[(g ? 'أَيُّ صورَةٍ تَبْدَأُ بِحَرْفِ ' : 'أَيُّ صورَةٍ تَبْدَأُ بِحَرْفِ ') + target.name + '؟']];
-        if (key === 'en') return [['Which picture starts with ' + target.ch + '?', 'en']];
-        return [[(g ? 'اِضْغَطي عَلى ' : 'اِضْغَطْ عَلى ') + target.ar], 200, [target.en, 'en']];
+        if (key === 'ar') return [[SAY.starts()], [target.name]];
+        if (key === 'en') return [['Which picture starts with', 'en'], [target.ch, 'en']];
+        if (S.set.wl === 'en') return [['Where is the', 'en'], [target.en, 'en']];
+        if (S.set.wl === 'ar') return [[SAY.press(g)], [target.ar]];
+        return [[SAY.press(g)], [target.ar], 200, [target.en, 'en']];
       }
       ask();
     } });
@@ -90,9 +92,9 @@ var Games = (function () {
       var sky = $('#sky'), live = [], target, hits = 0, alive = true, last = 0, lastSpawn = 0;
       var subset = shuffle(set).slice(0, mode === 'colors' ? set.length : 6);
       function q() {
-        if (mode === 'colors') return [[(g ? 'اِفْقَعي' : 'اِفْقَعْ') + ' البالونَ ' + target.say[0]]];
-        if (mode === 'en') return [['Pop the letter ' + target.lbl, 'en']];
-        return [[(g ? 'اِفْقَعي' : 'اِفْقَعْ') + ' بالونَ ' + (mode === 'ar' ? 'حَرْفِ ' : 'الرَّقَم ') + target.say[0]]];
+        if (mode === 'colors') return [[SAY.popColor(g)], [target.say[0]]];
+        if (mode === 'en') return [['Pop the letter', 'en'], [target.lbl, 'en']];
+        return [[mode === 'ar' ? SAY.popLetter(g) : SAY.popNum(g)], [target.say[0]]];
       }
       function pick() {
         target = rnd(subset);
@@ -156,7 +158,7 @@ var Games = (function () {
         el.innerHTML = '<div class="score">' + '⭐'.repeat(right) + '</div><div class="gq">' + (ar ? 'كم عددها؟' : 'How many?') + ' <button class="btn white" id="rep">🔊</button></div>' +
           '<div class="count" style="margin:0 auto 14px"' + (ar ? '' : ' dir="ltr"') + '>' + its + '</div><div class="choices" style="grid-template-columns:repeat(3,1fr)"' + (ar ? '' : ' dir="ltr"') + '>' +
           opts.map(function (o) { return '<button class="choice" data-n="' + o + '" style="aspect-ratio:auto;height:110px">' + (ar ? east(o) : o) + '</button>'; }).join('') + '</div>';
-        var q = ar ? [[g ? 'كَمْ عَدَدُها؟ عُدّي مَعي' : 'كَمْ عَدَدُها؟ عُدَّ مَعي']] : [['How many? Let\'s count!', 'en']];
+        var q = ar ? [[SAY.count(g)]] : [['How many? Let\'s count!', 'en']];
         talk(q); $('#rep').onclick = function () { Sfx.tap(); talk(q); };
         var c = 0;
         $$('.it', el).forEach(function (b) {

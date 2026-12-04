@@ -32,7 +32,7 @@ var S = (function () {
   try { d = JSON.parse(localStorage.getItem('mhmkids') || 'null'); } catch (e) { d = null; }
   d = d || {};
   d.kids = d.kids || [];
-  d.set = Object.assign({ rate: 0.8, pitch: 1.12, session: 15, rest: 5, lock: false, both: true }, d.set || {});
+  d.set = Object.assign({ rate: 0.8, pitch: 1.12, session: 15, rest: 5, lock: false, wl: 'both', cloud: false }, d.set || {});
   d.prog = d.prog || {};
   d.videos = d.videos || [];
   d.play = d.play || 0;
@@ -54,12 +54,13 @@ function kname() { var k = kid(); return k ? k.name : ''; }
 var Voice = (function () {
   var seq = 0, wait = {};
   function finish(id) { var w = wait[id]; if (w) { delete wait[id]; clearTimeout(w.t); w.res(); } }
-  function say(text, lang, flush) {
+  function say(text, lang, flush, mode) {
     lang = lang || 'ar';
     return new Promise(function (res) {
       var id = 'u' + (++seq);
       var guard = Math.max(2500, plain(text).length * 260 / S.set.rate + 1500);
       wait[id] = { res: res, t: setTimeout(function () { finish(id); }, guard) };
+      if ((mode ? mode === 'cloud' : S.set.cloud) && N && N.cloudSpeak) { clearTimeout(wait[id].t); wait[id].t = setTimeout(function () { finish(id); }, guard + 12000); if (N.cloudSpeak(id, text, lang, !!flush)) return; }
       if (N && N.speak) { N.speak(id, text, lang, !!flush, S.set.rate, S.set.pitch); return; }
       if (window.speechSynthesis) {
         if (flush) speechSynthesis.cancel();
@@ -86,7 +87,7 @@ function talk(parts, el) {
     p = p.then(function () {
       if (my !== token) return;
       if (typeof x === 'number') return new Promise(function (r) { setTimeout(r, x); });
-      return Voice.say(x[0], x[1] || 'ar');
+      return Voice.say(x[0], x[1] || 'ar', false, x[2]);
     });
   });
   return p.then(function () { if (el) el.classList.remove('speaking'); return my === token; });
@@ -152,10 +153,58 @@ var PRAISE_M = ['أَحْسَنْتَ يا {n}!', 'رائِعٌ يا {n}!', 'ش�
 var PRAISE_F = ['أَحْسَنْتِ يا {n}!', 'رائِعَةٌ يا {n}!', 'شاطْرَةٌ يا {n}!', 'يا سَلام يا {n}! مُمْتازَة', 'أَنْتِ بَطَلَةٌ يا {n}!', 'بِرافو يا {n}!'];
 var TRY_M = ['حاوِلْ مَرَّةً أُخْرى يا {n}', 'قَريبٌ جِدّاً، حاوِلْ ثانِيَةً'];
 var TRY_F = ['حاوِلي مَرَّةً أُخْرى يا {n}', 'قَريبٌ جِدّاً، حاوِلي ثانِيَةً'];
+/* fixed sentences in one place, so the natural voice can download all of them ahead of time */
+var SAY = {
+  sticker: function (g) { return g ? 'مَبْروك! حَصَلْتِ عَلى مُلْصَقٍ جَديد' : 'مَبْروك! حَصَلْتَ عَلى مُلْصَقٍ جَديد'; },
+  rest: function (g) { return g ? 'وَقْتُ الرّاحَة يا حَبيبَتي. اِشْرَبي ماءً، وَالْعَبي قَليلاً، ثُمَّ نَعودُ لِنَتَعَلَّمَ مَعاً' : 'وَقْتُ الرّاحَة يا حَبيبي. اِشْرَبْ ماءً، وَالْعَبْ قَليلاً، ثُمَّ نَعودُ لِنَتَعَلَّمَ مَعاً'; },
+  back: function (g) { return g ? 'أَهْلاً بِعَوْدَتِكِ! هَيّا نَتَعَلَّم' : 'أَهْلاً بِعَوْدَتِكَ! هَيّا نَتَعَلَّم'; },
+  watch: function (g) { return g ? 'شاهِدي كَيْفَ نَكْتُب' : 'شاهِدْ كَيْفَ نَكْتُب'; },
+  turn: function (g) { return g ? 'الآنَ دَوْرُكِ! اِبْدَئي مِنَ النُّقْطَةِ الخَضْراء' : 'الآنَ دَوْرُكَ! اِبْدَأْ مِنَ النُّقْطَةِ الخَضْراء'; },
+  again: function () { return 'هَيّا مَرَّةً أُخْرى'; },
+  wrote: function (g) { return g ? 'كَتَبْتِها ثَلاثَ مَرّات! أَنْتِ بَطَلَة' : 'كَتَبْتَها ثَلاثَ مَرّات! أَنْتَ بَطَل'; },
+  press: function (g) { return g ? 'اِضْغَطي عَلى' : 'اِضْغَطْ عَلى'; },
+  starts: function () { return 'أَيُّ صورَةٍ تَبْدَأُ بِحَرْف'; },
+  popColor: function (g) { return g ? 'اِفْقَعي البالونَ اللَّوْن' : 'اِفْقَعْ البالونَ اللَّوْن'; },
+  popLetter: function (g) { return g ? 'اِفْقَعي بالونَ حَرْف' : 'اِفْقَعْ بالونَ حَرْف'; },
+  popNum: function (g) { return g ? 'اِفْقَعي بالونَ الرَّقَم' : 'اِفْقَعْ بالونَ الرَّقَم'; },
+  count: function (g) { return g ? 'كَمْ عَدَدُها؟ عُدّي مَعي' : 'كَمْ عَدَدُها؟ عُدَّ مَعي'; },
+  welcome: function (n, g) { return 'أَهْلاً يا ' + n + '! ' + (g ? 'هَيّا نَتَعَلَّمُ وَنَلْعَبُ مَعاً يا حُلْوَة' : 'هَيّا نَتَعَلَّمُ وَنَلْعَبُ مَعاً يا بَطَل'); },
+  sampleAr: 'مَرْحَباً! أَنا صَديقَتُكَ، هَيّا نَتَعَلَّمُ الحُروفَ مَعاً. باء، بَطَّة',
+  sampleEn: 'Hello! Let\'s learn the A B C together. B is for Banana.',
+  fixedEn: ['Where is the', 'Which picture starts with', 'Pop the letter', 'How many? Let\'s count!', 'is for']
+};
+/* every sentence the app can say (used to download the natural voice for offline use) */
+function allTexts() {
+  var L = [], seen = {};
+  function add(t, l) { l = l || 'ar'; var k = l + '|' + t; if (!seen[k]) { seen[k] = 1; L.push([t, l]); } }
+  DATA.ar.forEach(function (x) { add(x.name); add(x.snd + '، ' + x.w); add(x.w); });
+  DATA.en.forEach(function (x) { add(x.ch, 'en'); add(x.ch + ' is for ' + x.w, 'en'); add(x.w, 'en'); });
+  DATA.num.forEach(function (x) { add(x.ar); add(x.arp); add(x.en, 'en'); add(x.enp, 'en'); });
+  AR_COUNT.forEach(function (t) { add(t); }); EN_COUNT.forEach(function (t) { add(t, 'en'); });
+  DATA.colors.forEach(function (x) { add(x.ar); add(x.en, 'en'); });
+  DATA.shapes.forEach(function (x) { add(x.ar); add(x.en, 'en'); });
+  Object.keys(DATA.sections).forEach(function (k) { DATA.sections[k].items.forEach(function (x) { add(x.ar); add(x.en, 'en'); }); });
+  [false, true].forEach(function (g) {
+    ['sticker', 'rest', 'back', 'watch', 'turn', 'again', 'wrote', 'press', 'starts', 'popColor', 'popLetter', 'popNum', 'count'].forEach(function (f) { add(SAY[f](g)); });
+    var names = S.kids.filter(function (k) { return (k.g === 'f') === g; }).map(function (k) { return k.name; }).concat([g ? 'حَبيبَتي' : 'حَبيبي']);
+    names.forEach(function (n) {
+      (g ? PRAISE_F : PRAISE_M).concat(g ? TRY_F : TRY_M).forEach(function (t) { add(t.replace('{n}', n)); });
+    });
+  });
+  add(SAY.sampleAr); add(SAY.sampleEn, 'en'); SAY.fixedEn.forEach(function (t) { add(t, 'en'); });
+  return L;
+}
 function nm(t) { return t.replace('{n}', kname() || (isGirl() ? 'حَبيبَتي' : 'حَبيبي')); }
 function praiseText() { return nm(rnd(isGirl() ? PRAISE_F : PRAISE_M)); }
 function tryText() { return nm(rnd(isGirl() ? TRY_F : TRY_M)); }
 
+/* how word names (animals, fruits, colours…) are spoken: 'ar', 'en' or 'both' (parent setting) */
+function bi(ar, en) {
+  var m = S.set.wl || 'both';
+  if (m === 'ar') return [[ar]];
+  if (m === 'en') return [[en, 'en']];
+  return [[ar], 250, [en, 'en']];
+}
 function toast(t) { var e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('on'); }, 2200); }
 
 /* ---------------- overlay ---------------- */
@@ -186,7 +235,7 @@ function celebrate(title, sub, picture, then) {
 }
 function stickerWin(k, then) {
   celebrate(isGirl() ? 'مُلْصَقٌ جَديدٌ لَكِ!' : 'مُلْصَقٌ جَديدٌ لَكَ!', 'جَمَعْتَ ٥ نُجوم ⭐', k, then);
-  talk([[(isGirl() ? 'مَبْروك يا ' : 'مَبْروك يا ') + (kname() || '') + '! ' + (isGirl() ? 'حَصَلْتِ' : 'حَصَلْتَ') + ' عَلى مُلْصَقٍ جَديد']]);
+  talk([[SAY.sticker(isGirl())]]);
 }
 
 /* ---------------- app / navigation ---------------- */
@@ -218,6 +267,7 @@ var App = {
     var v = App.stack[App.stack.length - 1];
     var el = $('#view');
     if (App.cleanup) { try { App.cleanup(); } catch (e) { } App.cleanup = null; }
+    App.pauseHook = null; if (window.Songs) Songs.stopAll();
     el.className = ''; el.scrollTop = 0; el.setAttribute('style', cvars(v.key || 'ar'));
     el.innerHTML = '';
     $('#title').textContent = v.title || '';
@@ -244,7 +294,7 @@ var App = {
   ttsReady: function () { },
   authResult: function (r) { Parent.authResult(r); },
   videoPicked: function (path, name) { Videos.picked(path, name); },
-  onPause: function () { token++; },
+  onPause: function () { token++; Voice.stop(); if (App.pauseHook) { try { App.pauseHook(); } catch (e) { } } if (window.Songs) Songs.stopAll(); },
   onResume: function () { Rest.check(); },
   toast: toast
 };
@@ -290,11 +340,15 @@ function LetterGrid(kind) {
   App.open({ title: kind === 'ar' ? 'الحروف العربية' : 'English ABC', key: kind, render: function (el) {
     el.innerHTML = '<div class="grid" ' + (kind === 'en' ? 'dir="ltr"' : '') + '>' + list.map(function (l, i) {
       var s = starsOf(kind, l.ch);
-      return '<button class="cell' + (s >= 3 ? ' done' : '') + '" data-i="' + i + '" style="animation-delay:' + (i * 18) + 'ms">' + l.ch + '<span class="st">' + starStr(s) + '</span></button>';
+      var lc = LCOL[i % LCOL.length];
+      return '<button class="cell' + (s >= 3 ? ' done' : '') + '" data-i="' + i + '" style="animation-delay:' + (i * 18) + 'ms;--l1:' + lc[0] + ';--l2:' + lc[1] + ';--c3:' + lc[2] + '"><b class="gl">' + l.ch + '</b><span class="st">' + starStr(s) + '</span></button>';
     }).join('') + '</div>';
     $$('.cell', el).forEach(function (b) { b.onclick = function () { Sfx.tap(); LetterCard(kind, +b.dataset.i); }; });
   } });
 }
+/* candy colours for the letter tiles */
+var LCOL = [['#FF8A5B', '#FF5E3A', '#F2C4B0'], ['#5BC0FF', '#1E88E5', '#BFDDF5'], ['#7BE0A0', '#22B07D', '#BFE8D2'], ['#FFD45C', '#F5A300', '#F3DFA8'],
+  ['#C49BFF', '#8E5CF0', '#DCCBF7'], ['#FF8FB8', '#EC407A', '#F6C6D8'], ['#5FE0D6', '#13A89E', '#BCE9E5'], ['#FFB25B', '#FB8C00', '#F6D6AE']];
 function highlightFirst(word, letter) {
   if (letter === 'X') return 'Fo<em>x</em>';
   var m = word.match(/^(.[ً-ْٰ]*)(.*)$/);
@@ -331,8 +385,8 @@ function NumGrid(kind) {
   var ar = kind === 'nar';
   App.open({ title: ar ? 'الأرقام بالعربي' : 'Numbers 1 2 3', key: kind, render: function (el) {
     el.innerHTML = '<div class="grid"' + (ar ? '' : ' dir="ltr"') + '>' + DATA.num.map(function (n, i) {
-      var g = ar ? east(n.n) : String(n.n), s = starsOf(kind, g);
-      return '<button class="cell' + (s >= 3 ? ' done' : '') + '" data-i="' + i + '" style="animation-delay:' + (i * 25) + 'ms">' + g + '<span class="st">' + starStr(s) + '</span></button>';
+      var g = ar ? east(n.n) : String(n.n), s = starsOf(kind, g), lc = LCOL[i % LCOL.length];
+      return '<button class="cell' + (s >= 3 ? ' done' : '') + '" data-i="' + i + '" style="animation-delay:' + (i * 25) + 'ms;--l1:' + lc[0] + ';--l2:' + lc[1] + ';--c3:' + lc[2] + '"><b class="gl">' + g + '</b><span class="st">' + starStr(s) + '</span></button>';
     }).join('') + '</div>';
     $$('.cell', el).forEach(function (b) { b.onclick = function () { Sfx.tap(); NumCard(kind, +b.dataset.i); }; });
   } });
@@ -405,7 +459,7 @@ function ColorCard(i, replace) {
       '<div class="row">' + c.imgs.map(function (k) { return '<button class="pic"><img src="' + img(k) + '"></button>'; }).join('') + '</div>' +
       '<div class="btns"><button class="btn ghost" id="prev">▶</button><button class="btn big" id="say">🔊</button><button class="btn ghost" id="next">◀</button></div></div>';
     var sw = $('.swatch', el);
-    var speak = function () { talk([[c.ar], 300, [c.en, 'en']], sw); };
+    var speak = function () { talk(bi(c.ar, c.en), sw); };
     $('#say').onclick = function () { Sfx.tap(); speak(); };
     sw.onclick = function () { Sfx.pop(); Fx.burst(30); speak(); };
     $$('.row .pic', el).forEach(function (p) { p.onclick = function () { Sfx.tap(); p.classList.remove('wcard'); void p.offsetWidth; speak(); }; });
@@ -428,7 +482,7 @@ function Words(key) {
       b.onclick = function () {
         var w = sec.items[+b.dataset.i]; Sfx.tap();
         b.classList.remove('hl'); void b.offsetWidth; b.classList.add('hl');
-        talk([[w.ar], 250, [w.en, 'en']]);
+        talk(bi(w.ar, w.en));
       };
     });
     $('#quiz').onclick = function () { Sfx.tap(); Games.find(key); };
@@ -438,7 +492,9 @@ function Words(key) {
         if (my !== token || i >= cards.length) return;
         var b = cards[i], w = sec.items[i++];
         b.scrollIntoView({ block: 'center' }); b.classList.remove('hl'); void b.offsetWidth; b.classList.add('hl');
-        Voice.say(w.ar).then(function () { return my === token && Voice.say(w.en, 'en'); }).then(function () { setTimeout(step, 250); });
+        var p = Promise.resolve();
+        bi(w.ar, w.en).forEach(function (x) { p = p.then(function () { if (my !== token) return; return typeof x === 'number' ? new Promise(function (r) { setTimeout(r, x); }) : Voice.say(x[0], x[1] || 'ar'); }); });
+        p.then(function () { setTimeout(step, 250); });
       })();
     };
   } });
@@ -460,7 +516,7 @@ function Shapes() {
       return '<button class="wcard" data-i="' + i + '" style="animation-delay:' + (i * 30) + 'ms"><div style="width:70%;margin:0 auto">' + shapeSvg(s.k, SHAPE_COL[i]) + '</div><b>' + s.ar + '</b><small>' + s.en + '</small></button>';
     }).join('') + '</div>';
     $$('.wcard', el).forEach(function (b) {
-      b.onclick = function () { var s = DATA.shapes[+b.dataset.i]; Sfx.tap(); b.classList.remove('hl'); void b.offsetWidth; b.classList.add('hl'); talk([[s.ar], 250, [s.en, 'en']]); };
+      b.onclick = function () { var s = DATA.shapes[+b.dataset.i]; Sfx.tap(); b.classList.remove('hl'); void b.offsetWidth; b.classList.add('hl'); talk(bi(s.ar, s.en)); };
     });
   } });
 }
@@ -505,7 +561,7 @@ var Rest = {
     S.play = 0; S.restUntil = Date.now() + S.set.rest * 60000; save();
     Rest.show();
     var g = isGirl();
-    talk([['وَقْتُ الرّاحَة يا ' + (kname() || (g ? 'حَبيبَتي' : 'حَبيبي')) + '. ' + (g ? 'اِشْرَبي' : 'اِشْرَبْ') + ' ماءً، ' + (g ? 'وَالْعَبي' : 'وَالْعَبْ') + ' قَليلاً، ثُمَّ نَعودُ لِنَتَعَلَّمَ مَعاً']]);
+    talk([[SAY.rest(g)]]);
   },
   show: function () {
     if (Rest.on) return;
@@ -533,6 +589,6 @@ var Rest = {
   end: function (natural) {
     clearInterval(Rest.t); S.restUntil = 0; S.play = 0; save();
     var d = $('#rest'); if (d) d.remove(); Rest.on = false;
-    if (natural) { Sfx.win(); talk([[(isGirl() ? 'أَهْلاً بِعَوْدَتِكِ يا ' : 'أَهْلاً بِعَوْدَتِكَ يا ') + kname() + '! هَيّا نَتَعَلَّم']]); }
+    if (natural) { Sfx.win(); talk([[SAY.back(isGirl())]]); }
   }
 };

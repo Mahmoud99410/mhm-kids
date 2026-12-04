@@ -1,0 +1,21 @@
+name: Find real photos (Wikimedia Commons)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/photo_queries.json', 'tools/fetch_photos.py']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install pillow
+      - run: python3 tools/fetch_photos.py
+      - name: Push candidates to the photo-candidates branch
+        run: |
+          mkdir /tmp/c && cp -r cand /tmp/c/
+          cd /tmp/c && git init -q -b photo-candidates && git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "photo candidates"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" photo-candidates

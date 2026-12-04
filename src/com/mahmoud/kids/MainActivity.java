@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
 
     WebView web;
     TextToSpeech tts;
+    Cloud cloud;
     boolean ttsReady;
     SharedPreferences prefs;
     final Handler ui = new Handler(Looper.getMainLooper());
@@ -68,6 +69,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("kids", MODE_PRIVATE);
+        cloud = new Cloud(this);
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         w.setStatusBarColor(Color.parseColor("#FFF6E9"));
@@ -130,7 +132,7 @@ public class MainActivity extends Activity {
         if (prefs.getBoolean("lock", false)) ui.postDelayed(() -> pin(), 600);
     }
 
-    @Override protected void onPause() { super.onPause(); if (tts != null) tts.stop(); js("App.onPause&&App.onPause()"); }
+    @Override protected void onPause() { super.onPause(); if (tts != null) tts.stop(); cloud.stop(); js("App.onPause&&App.onPause()"); }
 
     @Override public void onBackPressed() { js("App.back()"); }
 
@@ -187,13 +189,22 @@ public class MainActivity extends Activity {
             if (v.getName().equals(saved)) return v;
             int sc = 0;
             if (female(v.getName())) sc += 10;
-            if (!v.isNetworkConnectionRequired()) sc += 3;
+            // online: Google's network voices sound much more natural; offline: only local voices work
+            if (v.isNetworkConnectionRequired()) sc += online() ? 5 : -20; else sc += 3;
             if (v.getQuality() >= Voice.QUALITY_HIGH) sc += 2;
             String c = v.getLocale().getCountry();
             if (lang.equals("en") && c.equals("US")) sc += 2;
             if (sc > bestScore) { bestScore = sc; best = v; }
         }
         return best;
+    }
+
+    boolean online() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return nc != null && nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) { return false; }
     }
 
     void speak(String id, String text, String lang, boolean flush, float rate, float pitch) {

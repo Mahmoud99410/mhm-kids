@@ -5,7 +5,7 @@ var Parent = (function () {
 
   /* ---------- first run / add or edit a child ---------- */
   function kidForm(k, first) {
-    k = k || { name: '', g: 'm' };
+    k = k || { name: first ? 'هاني' : '', g: 'm' };
     var g = k.g;
     Ov.show('<div class="modal">' + (first ? '<img class="hero" src="' + img('waving_hand') + '"><h2>أهلاً بكم في حروفي وأرقامي</h2><p>اكتبوا اسم الطفل ليناديه التطبيق باسمه ويشجّعه 🌟</p>' : '<h2>' + (k.id ? 'تعديل' : 'إضافة طفل') + '</h2>') +
       '<label class="field">اسم الطفل<input type="text" id="kn" maxlength="20" value="' + esc(k.name) + '" placeholder="مثال: هاني"></label>' +
@@ -17,7 +17,7 @@ var Parent = (function () {
       if (!n) { $('#kn').focus(); toast('اكتب اسم الطفل'); return; }
       if (k.id) { k.name = n; k.g = g; } else { k = { id: 'k' + Date.now(), name: n, g: g }; S.kids.push(k); S.cur = k.id; }
       save(); Ov.hide(); App.header();
-      if (first) { App.home(); talk([['أَهْلاً يا ' + n + '! ' + (g === 'f' ? 'هَيّا نَتَعَلَّمُ وَنَلْعَبُ مَعاً يا حُلْوَة' : 'هَيّا نَتَعَلَّمُ وَنَلْعَبُ مَعاً يا بَطَل')]]); }
+      if (first) { App.home(); talk([[SAY.welcome(n, g === 'f')]]); }
       else if (Parent.inside) App.show();
     };
   }
@@ -58,20 +58,32 @@ var Parent = (function () {
   }
   function pass() { var cb = okCb; okCb = null; if (cb) cb(); }
 
-  /* ---------- parent area ---------- */
-  var TABS = [['kids', '👧 الأطفال'], ['voice', '🗣️ الصوت'], ['time', '⏰ الوقت والراحة'], ['lock', '🔒 القفل'], ['videos', '🎬 فيديوهات'], ['report', '📊 التقرير'], ['guide', '💡 دليل الأم'], ['exit', '🚪 خروج']];
-  var tab = 'kids';
+  /* ---------- parent area: a vertical menu, each item opens its own page ---------- */
+  var TABS = [
+    ['kids', 'boy', 'الأطفال', 'الاسم، ولد أو بنت، إضافة طفل'],
+    ['voice', 'musical_notes', 'الصوت', 'الصوت الطبيعي، السرعة والنعومة'],
+    ['lang', 'books', 'لغة نطق الكلمات', 'عربي، إنجليزي، أو الاثنين'],
+    ['time', 'hourglass_done', 'الوقت والاستراحة', 'مدة اللعب ومدة الراحة'],
+    ['lock', 'locked', 'القفل', 'منع الطفل من الخروج'],
+    ['videos', 'television', 'الفيديوهات', 'روابط يوتيوب وفيديوهات الهاتف'],
+    ['report', 'trophy', 'التقرير', 'ما تعلّمه الطفل'],
+    ['guide', 'teddy_bear', 'دليل الأم', 'أفضل طريقة للتعليم في هذا العمر'],
+    ['exit', 'waving_hand', 'إغلاق التطبيق', 'الخروج وإلغاء التثبيت مؤقتاً']
+  ];
+  function inside(el) { Parent.inside = true; App.cleanup = function () { Parent.inside = false; }; }
   function open(t) {
-    if (t) tab = t;
-    if (App.stack.length && App.stack[App.stack.length - 1].parent) { App.show(); return; }
-    App.open({ title: 'للأهل', key: 'parent', parent: true, render: function (el) {
-      Parent.inside = true;
-      App.cleanup = function () { Parent.inside = false; };
-      el.innerHTML = '<div class="ptabs">' + TABS.map(function (x) { return '<button data-t="' + x[0] + '" class="' + (x[0] === tab ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><div id="pbody"></div>';
-      $$('.ptabs button', el).forEach(function (b) { b.onclick = function () { Sfx.tap(); tab = b.dataset.t; App.show(); }; });
-      var on = $('.ptabs .on', el); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
-      P[tab]($('#pbody'));
+    if (t) { openTab(t); return; }
+    App.open({ title: 'الإعدادات', key: 'parent', parent: true, render: function (el) {
+      inside(el);
+      el.innerHTML = '<div class="pmenu">' + TABS.map(function (x, i) {
+        return '<button class="prow" data-t="' + x[0] + '" style="animation-delay:' + (i * 30) + 'ms"><img src="' + img(x[1]) + '"><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span><i>‹</i></button>';
+      }).join('') + '</div>';
+      $$('.prow', el).forEach(function (b) { b.onclick = function () { Sfx.tap(); openTab(b.dataset.t); }; });
     } });
+  }
+  function openTab(t) {
+    var x = TABS.filter(function (r) { return r[0] === t; })[0] || TABS[0];
+    App.open({ title: x[2], key: 'parent', parent: true, render: function (el) { inside(el); P[t](el); } });
   }
   function seg(vals, cur, fmt, onPick) {
     var h = '<div class="seg">' + vals.map(function (v) { return '<button data-v="' + v + '" class="' + (v === cur ? 'on' : '') + '">' + fmt(v) + '</button>'; }).join('') + '</div>';
@@ -103,32 +115,91 @@ var Parent = (function () {
       $('#addk').onclick = function () { Sfx.tap(); kidForm(null); };
     },
     voice: function (el) {
-      var hasN = N && N.voices;
+      var hasN = !!(N && N.cloudSet);
+      var AV = [['ar-LB-LaylaNeural', 'ليلى — لبنان ⭐'], ['ar-JO-SanaNeural', 'سنا — الأردن'], ['ar-SY-AmanyNeural', 'أماني — سوريا'],
+        ['ar-SA-ZariyahNeural', 'زارية — السعودية'], ['ar-AE-FatimaNeural', 'فاطمة — الإمارات'], ['ar-EG-SalmaNeural', 'سلمى — مصر']];
+      var EV = [['en-US-JennyNeural', 'Jenny — هادئة ⭐'], ['en-US-AnaNeural', 'Ana — صوت طفلة'], ['en-US-AriaNeural', 'Aria — دافئة'],
+        ['en-US-AvaNeural', 'Ava — ناعمة'], ['en-GB-SoniaNeural', 'Sonia — بريطانية']];
+      var curA = hasN ? N.cloudVoice('ar') : AV[0][0], curE = hasN ? N.cloudVoice('en') : EV[0][0], hasKey = hasN && N.cloudHasKey();
+      var rate = hasN ? N.cloudRate() : -8;
+      function sel(id, list, cur) { return '<select id="' + id + '">' + list.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === cur ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select>'; }
       var va = hasN ? JSON.parse(N.voices('ar') || '[]') : [], ve = hasN ? JSON.parse(N.voices('en') || '[]') : [];
       var ca = hasN ? N.currentVoice('ar') : '', ce = hasN ? N.currentVoice('en') : '';
       function opts(list, cur) {
         list.sort(function (a, b) { return (b.fem - a.fem) || (a.net - b.net); });
-        var i = 0;
-        return list.map(function (v) { i++; return '<option value="' + esc(v.name) + '"' + (v.name === cur ? ' selected' : '') + '>' + (v.fem ? '⭐ صوت ' : 'صوت ') + i + ' — ' + esc(v.loc) + (v.net ? ' (إنترنت)' : '') + '</option>'; }).join('');
+        return list.map(function (v, i) { return '<option value="' + esc(v.name) + '"' + (v.name === cur ? ' selected' : '') + '>' + (v.fem ? '⭐ ' : '') + 'صوت ' + (i + 1) + ' — ' + esc(v.loc) + (v.net ? ' (إنترنت)' : '') + '</option>'; }).join('');
       }
-      el.innerHTML = '<div class="panel"><h3>الصوت العربي</h3>' + (va.length ? '<label class="field"><select id="va">' + opts(va, ca) + '</select></label>' : '<p>لا يوجد صوت عربي مثبّت بعد — اضغطوا «تنزيل الأصوات».</p>') +
-        '<button class="pbtn" id="ta">▶️ اسمع</button></div>' +
-        '<div class="panel"><h3>الصوت الإنجليزي</h3>' + (ve.length ? '<label class="field"><select id="ve">' + opts(ve, ce) + '</select></label>' : '') + '<button class="pbtn" id="te">▶️ Listen</button></div>' +
-        '<div class="panel"><h3>السرعة والنعومة</h3><label class="field">سرعة الكلام (أبطأ ← أسرع)<input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="' + S.set.rate + '"></label>' +
-        '<label class="field">نعومة الصوت<input type="range" id="pitch" min="0.8" max="1.5" step="0.02" value="' + S.set.pitch + '"></label>' +
-        '<button class="pbtn light" id="rst">إرجاع الافتراضي</button></div>' +
-        '<div class="panel"><h3>للحصول على أجمل صوت</h3><ol><li>ثبّتوا تطبيق <b>Speech Services by Google</b> (خدمات الكلام من Google) من المتجر إن لم يكن موجوداً.</li>' +
-        '<li>اضغطوا «تنزيل الأصوات» ← الإعدادات ← تثبيت بيانات الصوت ← <b>العربية</b> و <b>English (US)</b>.</li><li>ارجعوا هنا واختاروا صوتاً عليه 👩 واسمعوه، ثم اختاروا الأنعم.</li></ol>' +
-        '<button class="pbtn" id="tts">⬇️ تنزيل الأصوات</button></div>';
-      var sample = function () { return 'مَرْحَباً يا ' + (kname() || 'حَبيبي') + '، هَيّا نَتَعَلَّمُ الحُروفَ مَعاً. باء، بَطَّة'; };
-      if ($('#va')) $('#va').onchange = function () { N.setVoice('ar', this.value); talk([[sample()]]); };
-      if ($('#ve')) $('#ve').onchange = function () { N.setVoice('en', this.value); talk([['Hello! Let\'s learn the A B C together. B is for Banana', 'en']]); };
-      $('#ta').onclick = function () { talk([[sample()]]); };
-      $('#te').onclick = function () { talk([['Hello! Let\'s learn the A B C together. B is for Banana', 'en']]); };
-      $('#rate').onchange = function () { S.set.rate = +this.value; save(); talk([[sample()]]); };
-      $('#pitch').onchange = function () { S.set.pitch = +this.value; save(); talk([[sample()]]); };
-      $('#rst').onclick = function () { S.set.rate = 0.8; S.set.pitch = 1.12; save(); App.show(); };
-      $('#tts').onclick = function () { if (N && N.ttsSettings) N.ttsSettings(); };
+      el.innerHTML =
+        '<div class="panel"><h3>🌟 الصوت الطبيعي (Azure)</h3>' +
+        '<label class="switch">تشغيل الصوت الطبيعي<input type="checkbox" id="cl"' + (S.set.cloud ? ' checked' : '') + '></label>' +
+        '<p>صوت بشري واقعي وناعم. كل جملة تُنزَّل من الإنترنت مرة واحدة ثم تُحفظ في الهاتف وتعمل بعدها بدون إنترنت. إذا انقطع الإنترنت يُستخدم صوت الهاتف تلقائياً.</p>' +
+        '<label class="field">مفتاح Azure (KEY 1)' + (hasKey ? ' ✅ محفوظ' : '') + '<input type="text" id="ak" dir="ltr" autocomplete="off" placeholder="' + (hasKey ? '•••••••• (اتركه فارغاً للإبقاء)' : 'الصق المفتاح هنا') + '"></label>' +
+        '<label class="field">المنطقة (Region)<input type="text" id="ar" dir="ltr" value="' + esc(hasN ? N.cloudRegion() : 'westeurope') + '"></label>' +
+        '<button class="pbtn" id="asave">💾 حفظ وتجربة</button> <span id="ares"></span></div>' +
+        '<div class="panel"><h3>الصوت العربي</h3><label class="field">' + sel('cva', AV, curA) + '</label><button class="pbtn" id="tca">▶️ اسمع</button>' +
+        '<h3 style="margin-top:16px">الصوت الإنجليزي</h3><label class="field">' + sel('cve', EV, curE) + '</label><button class="pbtn" id="tce">▶️ Listen</button>' +
+        '<h3 style="margin-top:16px">سرعة الكلام</h3><div class="seg" id="crate">' + [[-20, 'بطيء جداً'], [-12, 'بطيء'], [-8, 'هادئ ⭐'], [0, 'عادي']].map(function (r) {
+          return '<button data-v="' + r[0] + '" class="' + (r[0] === rate ? 'on' : '') + '">' + r[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="panel"><h3>⬇️ تنزيل كل الأصوات للعمل بدون إنترنت</h3><p>ينزّل كل كلمات وجمل التطبيق (حوالي ٥٠٠ جملة). يأخذ تقريباً ٢٥ دقيقة لأن الخطة المجانية تسمح بـ ٢٠ جملة في الدقيقة. اتركوا التطبيق مفتوحاً على الشاحن.</p>' +
+        '<div class="progress"><i id="pf" style="width:0"></i></div><p id="pft" style="text-align:center">محفوظ في الهاتف: ' + east(hasN ? N.cloudCached() : 0) + ' جملة</p>' +
+        '<button class="pbtn" id="pfgo">⬇️ ابدأ التنزيل</button> <button class="pbtn light" id="pfstop">⏹️ إيقاف</button> <button class="pbtn red" id="pfclr">🗑️ حذف المحفوظ</button></div>' +
+        '<div class="panel"><h3>📱 صوت الهاتف (احتياطي بدون إنترنت)</h3>' + (va.length ? '<label class="field"><select id="va">' + opts(va, ca) + '</select></label>' : '<p>لا يوجد صوت عربي مثبّت في الهاتف.</p>') +
+        (ve.length ? '<label class="field"><select id="ve">' + opts(ve, ce) + '</select></label>' : '') +
+        '<label class="field">سرعة صوت الهاتف<input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="' + S.set.rate + '"></label>' +
+        '<label class="field">نعومة صوت الهاتف<input type="range" id="pitch" min="0.8" max="1.5" step="0.02" value="' + S.set.pitch + '"></label>' +
+        '<button class="pbtn" id="tph">▶️ اسمع صوت الهاتف</button> <button class="pbtn light" id="tts">⬇️ أصوات Google للهاتف</button></div>' +
+        '<div class="panel"><h3>كيف أحصل على مفتاح Azure المجاني؟</h3><ol><li>portal.azure.com ← أنشئوا <b>Speech service</b> بخطة <b>Free F0</b> ومنطقة <b>West Europe</b>.</li><li>افتحوه ← <b>Keys and Endpoint</b> ← انسخوا <b>KEY 1</b>.</li><li>الصقوه هنا واضغطوا «حفظ وتجربة».</li></ol><p>المفتاح يُحفظ في هذا الهاتف فقط.</p></div>';
+      if (!hasN) return;
+      var sayBoth = function (lang) { talk([lang === 'en' ? [SAY.sampleEn, 'en', 'cloud'] : [SAY.sampleAr, 'ar', 'cloud']]); };
+      $('#cl').onchange = function () {
+        if (this.checked && !N.cloudHasKey()) { this.checked = false; toast('أدخلوا مفتاح Azure أولاً'); return; }
+        S.set.cloud = this.checked; save(); toast(S.set.cloud ? 'تم تشغيل الصوت الطبيعي 🌟' : 'تم إيقافه');
+      };
+      $('#asave').onclick = function () {
+        var k = $('#ak').value.trim(), r = $('#ar').value.trim() || 'westeurope';
+        if (k) N.cloudSet(k, r); else N.cloudSetRegion(r);
+        if (!k && !N.cloudHasKey()) { toast('الصقوا المفتاح أولاً'); return; }
+        $('#ares').textContent = '⏳ جارٍ التجربة…'; N.cloudTest();
+      };
+      App.cloudTest = function (code) {
+        var m = { 200: '✅ يعمل! تم تشغيل الصوت الطبيعي', 401: '❌ المفتاح غير صحيح', 403: '❌ المفتاح أو المنطقة غير صحيحة', 404: '❌ المنطقة غير صحيحة', 429: '⏳ طلبات كثيرة، جرّبوا بعد دقيقة', 599: '📶 لا يوجد إنترنت' }[code] || ('❌ خطأ ' + code);
+        var r = $('#ares'); if (r) r.textContent = m;
+        if (code === 200) { S.set.cloud = true; save(); var c = $('#cl'); if (c) c.checked = true; sayBoth('ar'); }
+      };
+      $('#cva').onchange = function () { N.cloudSetVoice('ar', this.value); sayBoth('ar'); };
+      $('#cve').onchange = function () { N.cloudSetVoice('en', this.value); sayBoth('en'); };
+      $('#tca').onclick = function () { if (!N.cloudHasKey()) { toast('أدخلوا مفتاح Azure أولاً'); return; } sayBoth('ar'); };
+      $('#tce').onclick = function () { if (!N.cloudHasKey()) { toast('أدخلوا مفتاح Azure أولاً'); return; } sayBoth('en'); };
+      $$('#crate button').forEach(function (b) { b.onclick = function () { N.cloudSetRate(+b.dataset.v); $$('#crate button').forEach(function (x) { x.classList.toggle('on', x === b); }); if (N.cloudHasKey()) sayBoth('ar'); }; });
+      App.prefetchProgress = function (ok, total, bad, end) {
+        var f = $('#pf'), t = $('#pft'); if (!f) return;
+        f.style.width = (total ? ok / total * 100 : 0) + '%';
+        t.textContent = bad === -1 ? '❌ المفتاح غير صحيح' : (end ? '✅ انتهى: ' : '⏳ ') + east(ok) + ' / ' + east(total) + (bad > 0 ? ' — تعذّر ' + east(bad) : '');
+      };
+      $('#pfgo').onclick = function () {
+        if (!N.cloudHasKey()) { toast('أدخلوا مفتاح Azure أولاً'); return; }
+        if (!N.online()) { toast('يحتاج إنترنت'); return; }
+        N.cloudPrefetch(JSON.stringify(allTexts())); toast('بدأ التنزيل ⬇️');
+      };
+      $('#pfstop').onclick = function () { N.cloudStopPrefetch(); toast('تم الإيقاف'); };
+      $('#pfclr').onclick = function () { if (confirm('حذف كل الأصوات المحفوظة؟')) { N.cloudClear(); App.show(); } };
+      if ($('#va')) $('#va').onchange = function () { N.setVoice('ar', this.value); phone('ar'); };
+      if ($('#ve')) $('#ve').onchange = function () { N.setVoice('en', this.value); phone('en'); };
+      function phone(l) { talk([l === 'en' ? [SAY.sampleEn, 'en', 'phone'] : [SAY.sampleAr, 'ar', 'phone']]); }
+      $('#tph').onclick = function () { phone('ar'); };
+      $('#rate').onchange = function () { S.set.rate = +this.value; save(); phone('ar'); };
+      $('#pitch').onchange = function () { S.set.pitch = +this.value; save(); phone('ar'); };
+      $('#tts').onclick = function () { N.ttsSettings(); };
+    },
+    lang: function (el) {
+      var cur = S.set.wl || 'both';
+      var opts = [['ar', 'عربي فقط', 'قِطَّة'], ['en', 'إنجليزي فقط', 'Cat'], ['both', 'عربي ثم إنجليزي', 'قِطَّة… Cat']];
+      el.innerHTML = '<div class="panel"><h3>كيف تُنطق أسماء الحيوانات والفواكه والألوان؟</h3><div class="pmenu">' + opts.map(function (o) {
+        return '<button class="prow' + (o[0] === cur ? ' on' : '') + '" data-v="' + o[0] + '"><span><b>' + o[1] + '</b><small>مثال: ' + o[2] + '</small></span><i>' + (o[0] === cur ? '✅' : '') + '</i></button>';
+      }).join('') + '</div><p>يطبَّق على: الحيوانات، الفواكه، الخضروات، طعامي، المركبات، جسمي، الألوان، الأشكال، والألعاب والأناشيد الخاصة بها. الحروف والأرقام لها أقسامها المنفصلة بكل لغة.</p></div>';
+      $$('.prow', el).forEach(function (b) {
+        b.onclick = function () { S.set.wl = b.dataset.v; save(); App.show(); var w = DATA.sections.animals.items[0]; talk(bi(w.ar, w.en)); };
+      });
     },
     time: function (el) {
       var a = seg([0, 10, 15, 20, 30], S.set.session, function (v) { return v ? east(v) + ' دقيقة' : 'بدون'; }, function (v) { S.set.session = v; S.play = 0; save(); });
@@ -139,7 +210,7 @@ var Parent = (function () {
         '<div class="panel"><h3>اليوم</h3><p>استخدم ' + esc(kname()) + ' التطبيق <b>' + east(mins) + '</b> دقيقة اليوم.</p><p>💡 توصي منظمة الصحة العالمية ألا يزيد وقت الشاشة للأطفال بين ٣ و٤ سنوات عن ساعة يومياً، والأقل أفضل.</p>' +
         '<button class="pbtn light" id="restNow">😴 ابدأ استراحة الآن</button></div>';
       a.bind($$('.seg', el)[0]); b.bind($$('.seg', el)[1]);
-      $('#restNow').onclick = function () { App.pop(); Rest.begin(); };
+      $('#restNow').onclick = function () { App.home(); Rest.begin(); };
     },
     lock: function (el) {
       var pinned = N && N.isPinned && N.isPinned();
