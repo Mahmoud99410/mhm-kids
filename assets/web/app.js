@@ -253,6 +253,7 @@ var App = {
     App.home();
     App.header();
     Rest.init();
+    if (N && N.setLock && !S.set.lock) N.setLock(false); // keep the phone side in step with the setting
   },
   header: function () {
     var k = kid();
@@ -290,8 +291,26 @@ var App = {
     if (App.stack.length > 1) { App.pop(); return; }
     var now = Date.now();
     App.backTimes = App.backTimes.filter(function (t) { return now - t < 2500; }); App.backTimes.push(now);
-    if (App.backTimes.length >= 3) { App.backTimes = []; Parent.gate(); }
+    if (!S.set.lock) {
+      // no child lock: a normal double press leaves the app
+      if (App.backTimes.length >= 2) { App.backTimes = []; App.exit(); }
+      else toast('اضغط رجوع مرة أخرى للخروج');
+      return;
+    }
+    if (App.backTimes.length >= 3) { App.backTimes = []; Parent.gate(App.exitMenu); }
     else toast('للخروج: اضغط رجوع ٣ مرات (للأهل فقط)');
+  },
+  exit: function () { token++; Voice.stop(); if (window.Songs) Songs.stopAll(); if (N && N.exitApp) N.exitApp(); else toast('خروج'); },
+  /* after the parent's fingerprint/face/PIN: leave right away, or go to settings */
+  exitMenu: function () {
+    Ov.show('<div class="modal"><img class="hero" src="' + img('waving_hand') + '"><h2>للأهل</h2>' +
+      '<div class="btns" style="flex-direction:column;align-items:stretch">' +
+      '<button class="btn big" style="' + cvars('videos') + '" id="exGo">🚪 الخروج من التطبيق</button>' +
+      '<button class="btn big" style="' + cvars('parent') + '" id="exSet">⚙️ الإعدادات</button>' +
+      '<button class="btn white" id="exNo">↩️ رجوع للطفل</button></div></div>');
+    $('#exGo').onclick = function () { Ov.hide(); App.exit(); };
+    $('#exSet').onclick = function () { Ov.hide(); Parent.open(); };
+    $('#exNo').onclick = function () { Ov.hide(); };
   },
   spoke: function (id, end) { Voice.done(id, end); },
   ttsReady: function () { },

@@ -48,7 +48,7 @@ var Parent = (function () {
         if (k === '⌫') ans = ans.slice(0, -1);
         else if (k === '✓') { if (+ans === a + b) { Ov.hide(); pass(); } else { Sfx.wrong(); ans = ''; } }
         else if (ans.length < 3) ans += k;
-        $('#ans').textContent = ans;
+        var an = $('#ans'); if (an) an.textContent = ans;
       };
     });
   }
@@ -228,7 +228,8 @@ var Parent = (function () {
       el.innerHTML = '<div class="panel"><label class="switch">قفل الطفل داخل التطبيق<input type="checkbox" id="lk"' + (S.set.lock ? ' checked' : '') + '></label>' +
         '<p>الحالة الآن: <b>' + (pinned ? '🔒 مقفل (مثبّت على الشاشة)' : '🔓 غير مقفل') + '</b></p></div>' +
         '<div class="panel"><h3>كيف يعمل القفل؟</h3><ul><li>عند التفعيل يُثبَّت التطبيق على الشاشة: لا يستطيع الطفل الذهاب للشاشة الرئيسية أو لتطبيق آخر.</li>' +
-        '<li>زر الرجوع داخل التطبيق يرجع للصفحة السابقة فقط. الضغط عليه <b>٣ مرات</b> في الصفحة الرئيسية يطلب البصمة/الوجه/رمز الهاتف.</li>' +
+        '<li>زر الرجوع داخل التطبيق يرجع للصفحة السابقة فقط.</li><li><b>للخروج:</b> من الصفحة الرئيسية اضغطوا رجوع <b>٣ مرات</b> ← البصمة أو الوجه أو الرمز ← «الخروج من التطبيق».</li>' +
+        '<li>عند إلغاء القفل: يكفي الضغط على رجوع مرتين للخروج.</li>' +
         '<li>عند أول تفعيل يسألكم أندرويد «تثبيت التطبيق؟» — اضغطوا <b>تثبيت / Got it</b>.</li></ul></div>' +
         '<div class="panel"><h3>مهم مرة واحدة فقط</h3><ol><li>تأكدوا أن للهاتف قفل شاشة (بصمة أو رمز).</li><li>الإعدادات ← الأمان ← <b>تثبيت التطبيق</b> (أو Pin windows / App pinning) ← تشغيل.</li>' +
         '<li>فعّلوا خيار <b>«طلب رمز PIN قبل إلغاء التثبيت»</b> — هكذا حتى لو حاول الطفل الخروج سيُقفل الهاتف ويطلب البصمة أو الرمز.</li></ol>' +
@@ -271,7 +272,7 @@ var Parent = (function () {
     exit: function (el) {
       el.innerHTML = '<div class="panel" style="text-align:center"><img src="' + img('waving_hand') + '" style="width:110px"><h3>إغلاق التطبيق</h3><p>يُلغى تثبيت الشاشة مؤقتاً ويُغلق التطبيق. عند فتحه مرة أخرى يعود القفل إن كان مفعّلاً.</p>' +
         '<button class="btn big" style="' + cvars('parent') + '" id="bye">🚪 إغلاق</button></div>';
-      $('#bye').onclick = function () { if (N && N.exitApp) N.exitApp(); else toast('يعمل على الهاتف'); };
+      $('#bye').onclick = function () { App.exit(); };
     }
   };
 

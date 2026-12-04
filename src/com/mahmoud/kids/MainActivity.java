@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     WebView web;
     TextToSpeech tts;
     Cloud cloud;
+    volatile boolean leaving;
     boolean ttsReady;
     SharedPreferences prefs;
     final Handler ui = new Handler(Looper.getMainLooper());
@@ -129,7 +130,8 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         js("App.onResume&&App.onResume()");
-        if (prefs.getBoolean("lock", false)) ui.postDelayed(() -> pin(), 600);
+        // re-pin when coming back (e.g. after a video), but never while the parent is leaving
+        if (prefs.getBoolean("lock", false) && !leaving) ui.postDelayed(() -> { if (prefs.getBoolean("lock", false) && !leaving) pin(); }, 600);
     }
 
     @Override protected void onPause() { super.onPause(); if (tts != null) tts.stop(); cloud.stop(); js("App.onPause&&App.onPause()"); }

@@ -94,7 +94,8 @@ public class Bridge {
             if (f.getAbsolutePath().startsWith(a.getFilesDir().getAbsolutePath())) f.delete();
         }
         @JavascriptInterface public void exitApp() {
-            a.ui.post(() -> { a.unpin(); a.finishAndRemoveTask(); });
+            a.leaving = true;
+            a.ui.post(() -> { a.unpin(); a.ui.postDelayed(() -> a.finishAndRemoveTask(), 250); });
         }
         @JavascriptInterface public int sdk() { return Build.VERSION.SDK_INT; }
 }
